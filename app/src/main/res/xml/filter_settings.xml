@@ -4,6 +4,31 @@
                   android:title="@string/settings_category_filter_title">
     <PreferenceCategory
             android:layout="@layout/settings_category_header_layout"
+            android:title="@string/study_mode_category_title"
+            app:singleLineTitle="false"
+            app:iconSpaceReserved="false">
+        <SwitchPreference
+                android:defaultValue="true"
+                android:key="study_allowlist_enabled_key"
+                android:title="@string/study_allowlist_enabled_title"
+                android:summary="@string/study_allowlist_enabled_summary"
+                app:singleLineTitle="false"
+                app:iconSpaceReserved="false" />
+        <Preference
+                android:key="study_allowlist_manage_key"
+                android:title="@string/study_allowlist_title"
+                android:summary="@string/study_allowlist_summary"
+                app:singleLineTitle="false"
+                app:iconSpaceReserved="false" />
+        <Preference
+                android:key="study_allowlist_reset_key"
+                android:title="@string/study_allowlist_reset_title"
+                android:summary="@string/study_allowlist_reset_summary"
+                app:singleLineTitle="false"
+                app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+    <PreferenceCategory
+            android:layout="@layout/settings_category_header_layout"
             android:title="@string/video_filtering"
             app:singleLineTitle="false"
             app:iconSpaceReserved="false">

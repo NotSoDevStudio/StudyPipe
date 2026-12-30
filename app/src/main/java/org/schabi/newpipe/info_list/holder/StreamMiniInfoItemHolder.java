@@ -16,6 +16,7 @@ import org.schabi.newpipe.info_list.InfoItemBuilder;
 import org.schabi.newpipe.ktx.ViewUtils;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
 import org.schabi.newpipe.util.Localization;
+import org.schabi.newpipe.util.StudyAllowlistManager;
 import org.schabi.newpipe.util.dearrow.DeArrowBinder;
 import org.schabi.newpipe.util.dearrow.DeArrowRow;
 import org.schabi.newpipe.views.AnimatedProgressBar;
@@ -98,26 +99,41 @@ public class StreamMiniInfoItemHolder extends InfoItemHolder {
             itemProgressView.setVisibility(View.GONE);
         }
 
-        DeArrowBinder.bind(DeArrowRow.from(item, item.getThumbnailUrl()),
-                itemVideoTitleView, itemThumbnailView);
+        final boolean isAllowed = StudyAllowlistManager.isChannelAllowed(
+                itemBuilder.getContext(), item.getUploaderName(), item.getUploaderUrl());
+        if (isAllowed) {
+            DeArrowBinder.bind(DeArrowRow.from(item, item.getThumbnailUrl()),
+                    itemVideoTitleView, itemThumbnailView);
+        } else {
+            DeArrowBinder.cancel(itemVideoTitleView);
+            StudyAllowlistManager.applyStudyNowThumbnail(itemThumbnailView);
+        }
 
         itemView.setOnClickListener(view -> {
+            if (!isAllowed) {
+                StudyAllowlistManager.handleBlockedVideoClick(view.getContext());
+                return;
+            }
             if (itemBuilder.getOnStreamSelectedListener() != null) {
                 itemBuilder.getOnStreamSelectedListener().selected(item);
             }
         });
 
-        switch (item.getStreamType()) {
-            case AUDIO_STREAM:
-            case VIDEO_STREAM:
-            case LIVE_STREAM:
-            case AUDIO_LIVE_STREAM:
-                enableLongClick(item);
-                break;
-            case NONE:
-            default:
-                disableLongClick();
-                break;
+        if (!isAllowed) {
+            disableLongClick();
+        } else {
+            switch (item.getStreamType()) {
+                case AUDIO_STREAM:
+                case VIDEO_STREAM:
+                case LIVE_STREAM:
+                case AUDIO_LIVE_STREAM:
+                    enableLongClick(item);
+                    break;
+                case NONE:
+                default:
+                    disableLongClick();
+                    break;
+            }
         }
     }
 

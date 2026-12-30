@@ -2031,6 +2031,12 @@ public final class VideoDetailFragment
 
     @Override
     public void handleResult(@NonNull final StreamInfo info) {
+        if (activity != null && !StudyAllowlistManager.isChannelAllowed(
+                activity, info.getUploaderName(), info.getUploaderUrl())) {
+            StudyAllowlistManager.handleBlockedVideoClick(activity);
+            return;
+        }
+
         super.handleResult(info);
 
         currentInfo = info;

@@ -231,11 +231,11 @@ public abstract class BaseFilterListActivity extends AppCompatActivity {
         @Override
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
             holder.textView.setText(items.get(position));
-            // Allow deleting via d-pad (OK button / long press) where swipe is impossible
+            // Allow editing/deleting via tap or d-pad (OK button / long press)
             holder.itemView.setOnClickListener(v -> {
                 int pos = holder.getAdapterPosition();
                 if (pos != RecyclerView.NO_POSITION) {
-                    confirmDeleteFilterItem(items.get(pos));
+                    onItemClicked(items.get(pos));
                 }
             });
             holder.itemView.setOnLongClickListener(v -> {
@@ -291,7 +291,11 @@ public abstract class BaseFilterListActivity extends AppCompatActivity {
         }
     }
 
-    private void confirmDeleteFilterItem(String item) {
+    protected void onItemClicked(String item) {
+        confirmDeleteFilterItem(item);
+    }
+
+    protected void confirmDeleteFilterItem(String item) {
         new AlertDialog.Builder(this)
                 .setTitle(R.string.delete)
                 .setMessage(getString(R.string.delete_filter_confirm, item))
@@ -300,7 +304,33 @@ public abstract class BaseFilterListActivity extends AppCompatActivity {
                 .show();
     }
 
-    private void deleteFilterItem(String item) {
+    protected void editFilterItem(String oldItem, String newItem) {
+        final String trimmed = newItem == null ? "" : newItem.trim();
+        if (trimmed.isEmpty() || trimmed.equals(oldItem) || filterItems.contains(trimmed)) {
+            return;
+        }
+        final int mainIndex = filterItems.indexOf(oldItem);
+        if (mainIndex != -1) {
+            filterItems.set(mainIndex, trimmed);
+        }
+        final int filteredIndex = filteredItems.indexOf(oldItem);
+        if (filteredIndex != -1) {
+            if (matchesQuery(trimmed)) {
+                filteredItems.set(filteredIndex, trimmed);
+                adapter.notifyItemChanged(filteredIndex);
+            } else {
+                filteredItems.remove(filteredIndex);
+                adapter.notifyItemRemoved(filteredIndex);
+            }
+        } else if (matchesQuery(trimmed)) {
+            filteredItems.add(trimmed);
+            adapter.notifyItemInserted(filteredItems.size() - 1);
+        }
+        adapter.updateEmptyViewVisibility();
+        saveFilterItems();
+    }
+
+    protected void deleteFilterItem(String item) {
         int filteredPosition = filteredItems.indexOf(item);
         if (filteredPosition != -1) {
             // Remove from filtered list

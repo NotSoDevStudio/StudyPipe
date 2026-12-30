@@ -469,6 +469,10 @@
                 android:label="@string/filter_by_channel_title"
                 android:parentActivityName=".settings.SettingsActivity" />
         <activity
+                android:name=".settings.StudyAllowlistActivity"
+                android:label="@string/study_allowlist_title"
+                android:parentActivityName=".settings.SettingsActivity" />
+        <activity
                 android:name=".settings.CommentKeywordFilterListActivity"
                 android:label="@string/filter_by_keyword_title"
                 android:parentActivityName=".settings.SettingsActivity" />

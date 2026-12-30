@@ -4,16 +4,36 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.text.InputType;
+import android.widget.Toast;
 import androidx.annotation.Nullable;
 import androidx.preference.EditTextPreference;
 import androidx.preference.Preference;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.util.ServiceHelper;
+import org.schabi.newpipe.util.StudyAllowlistManager;
 
 public class FilterSettingsFragment extends BasePreferenceFragment {
     @Override
     public void onCreatePreferences(@Nullable Bundle savedInstanceState, @Nullable String rootKey) {
         addPreferencesFromResourceRegistry();
+
+        final Preference studyManage = findPreference("study_allowlist_manage_key");
+        if (studyManage != null) {
+            studyManage.setOnPreferenceClickListener(preference -> {
+                startActivity(new Intent(getActivity(), StudyAllowlistActivity.class));
+                return true;
+            });
+        }
+
+        final Preference studyReset = findPreference("study_allowlist_reset_key");
+        if (studyReset != null) {
+            studyReset.setOnPreferenceClickListener(preference -> {
+                StudyAllowlistManager.resetToDefaults(requireContext());
+                Toast.makeText(requireContext(), R.string.study_allowlist_reset_done,
+                        Toast.LENGTH_SHORT).show();
+                return true;
+            });
+        }
 
         Preference filter_by_keyword = findPreference(getString(R.string.filter_by_keyword_key));
         Preference filter_by_channel = findPreference(getString(R.string.filter_by_channel_key));

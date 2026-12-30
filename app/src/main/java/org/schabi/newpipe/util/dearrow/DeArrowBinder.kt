@@ -52,6 +52,14 @@ object DeArrowBinder {
     }
 
     /**
+     * Cancels any in-flight DeArrow binding attached to [titleView].
+     */
+    @JvmStatic
+    fun cancel(titleView: TextView) {
+        (titleView.getTag(R.id.dearrow_binding) as? Binding)?.cancel()
+    }
+
+    /**
      * Whether text on screen is the DeArrow title this stream is already showing.
      *
      * A caller that compares the displayed title against the original to decide "is this already

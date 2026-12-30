@@ -18,6 +18,7 @@ import org.schabi.newpipe.local.history.HistoryRecordManager;
 import org.schabi.newpipe.util.dearrow.DeArrowBinder;
 import org.schabi.newpipe.util.dearrow.DeArrowRow;
 import org.schabi.newpipe.util.Localization;
+import org.schabi.newpipe.util.StudyAllowlistManager;
 import org.schabi.newpipe.views.AnimatedProgressBar;
 
 import java.time.format.DateTimeFormatter;
@@ -114,25 +115,38 @@ public class LocalStatisticStreamItemHolder extends LocalItemHolder {
             itemAdditionalDetails.setText(getStreamInfoDetailLine(item, dateTimeFormatter));
         }
 
-        DeArrowBinder.bind(DeArrowRow.fromStored(
-                item.getStreamEntity().getServiceId(),
-                item.getStreamEntity().getUrl(),
-                item.getStreamEntity().getThumbnailUrl()),
-                itemVideoTitleView, itemThumbnailView);
+        final boolean isAllowed = StudyAllowlistManager.isChannelAllowed(
+                itemBuilder.getContext(),
+                item.getStreamEntity().getUploader(),
+                item.getStreamEntity().getUploaderUrl());
+        if (isAllowed) {
+            DeArrowBinder.bind(DeArrowRow.fromStored(
+                    item.getStreamEntity().getServiceId(),
+                    item.getStreamEntity().getUrl(),
+                    item.getStreamEntity().getThumbnailUrl()),
+                    itemVideoTitleView, itemThumbnailView);
+        } else {
+            DeArrowBinder.cancel(itemVideoTitleView);
+            StudyAllowlistManager.applyStudyNowThumbnail(itemThumbnailView);
+        }
 
         itemView.setOnClickListener(view -> {
+            if (!isAllowed) {
+                StudyAllowlistManager.handleBlockedVideoClick(view.getContext());
+                return;
+            }
             if (itemBuilder.getOnItemSelectedListener() != null) {
                 itemBuilder.getOnItemSelectedListener().selected(item);
             }
         });
 
-        itemView.setLongClickable(true);
-        itemView.setOnLongClickListener(view -> {
+        itemView.setLongClickable(isAllowed);
+        itemView.setOnLongClickListener(isAllowed ? view -> {
             if (itemBuilder.getOnItemSelectedListener() != null) {
                 itemBuilder.getOnItemSelectedListener().held(item);
             }
             return true;
-        });
+        } : null);
     }
 
     @Override
