@@ -1,0 +1,77 @@
+name: Build and Release StudyPipe
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag name (e.g., v5.7.1-study.1)'
+        required: false
+        default: 'v5.7.1-study.1'
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: 25
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Build StudyPipe APKs
+        run: ./gradlew assembleDebug --stacktrace -DskipFormatKtlint
+
+      - name: List built APKs
+        run: ls -lh app/build/outputs/apk/debug/*.apk
+
+      - name: Upload APK build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: studypipe-apks
+          path: app/build/outputs/apk/debug/*.apk
+
+      - name: Determine release tag
+        id: release_tag
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="${{ github.event.inputs.tag }}"
+            if [ -z "$TAG" ]; then
+              TAG="v5.7.1-study.1"
+            fi
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release and upload APKs
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.release_tag.outputs.tag }}
+          name: StudyPipe ${{ steps.release_tag.outputs.tag }}
+          body: |
+            StudyPipe build based on PipePipeClient v5.7.1 with JEE/NEET study allowlist mode.
+
+            ### Highlights
+            - Rebranded to **StudyPipe** (`com.studypipe.app.debug`)
+            - Pre-seeded with default JEE/NEET study channels (editable/removable in **Settings → Filter → Study Mode**)
+            - Non-allowlisted video thumbnails are replaced with a black **STUDY NOW** screen and clicking them returns to the previous page
+
+            *Install the APK matching your device architecture (most modern Android phones use `arm64-v8a`).*
+          files: app/build/outputs/apk/debug/*.apk
+          generate_release_notes: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
